@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 영풍 풍미 검색대 · YP BOOKS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700;900&family=Noto+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* =========================================================
+   0. DESIGN TOKENS
+   ========================================================= */
+:root{
+  --red:#9F2724;
+  --red-dim:#7d1f1c;
+  --bg:#F6F0E6;
+  --paper:#FBF7EF;
+  --text:#3B2522;
+  --sub:#D9C8B9;
+  --sub-line:#c9b7a4;
+  --serif:'Noto Serif KR', serif;
+  --sans:'Noto Sans KR', sans-serif;
+  --mono:'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;}
+.app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:100vh;
+  position:relative;
+  padding:0 20px;
+}
+.screen{display:none;animation:fadeUp .5s ease both;}
+.screen.active{display:block;}
+@keyframes fadeUp{
+  from{opacity:0; transform:translateY(14px);}
+  to{opacity:1; transform:translateY(0);}
+}
+.hidden{display:none !important;}
+
+/* =========================================================
+   1. MAIN SCREEN
+   ========================================================= */
+#screen-main{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:60px 0;
+}
+.main-eyebrow{
+  font-family:var(--mono);
+  font-size:12px;
+  letter-spacing:.28em;
+  color:var(--red);
+  margin-bottom:18px;
+}
+.main-kicker{
+  font-family:var(--serif);
+  font-size:20px;
+  font-weight:500;
+  color:var(--text);
+  margin:0 0 2px;
+}
+.main-title{
+  font-family:var(--serif);
+  font-weight:900;
+  font-size:44px;
+  line-height:1.15;
+  margin:0 0 12px;
+  letter-spacing:-.01em;
+}
+.main-sub-en{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.22em;
+  color:#8a7061;
+  margin-bottom:34px;
+}
+.main-desc{
+  font-size:15px;
+  line-height:1.85;
+  color:#5b463f;
+  margin-bottom:40px;
+  max-width:340px;
+}
+.main-desc strong{color:var(--text); font-weight:600;}
+.btn-primary{
+  background:var(--red);
+  color:var(--paper);
+  border:none;
+  border-radius:2px;
+  padding:17px 38px;
+  font-size:16px;
+  font-weight:600;
+  letter-spacing:.02em;
+  box-shadow:0 6px 0 var(--red-dim);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn-primary:active{transform:translateY(4px); box-shadow:0 2px 0 var(--red-dim);}
+.main-footer{
+  position:absolute;
+  bottom:28px; left:0; right:0;
+  text-align:center;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.2em;
+  color:#a58e7d;
+}
+.search-mark{
+  width:52px;height:52px;
+  border:2px solid var(--red);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:26px;
+  position:relative;
+}
+.search-mark::after{
+  content:'';
+  position:absolute;
+  width:2px;height:16px;
+  background:var(--red);
+  bottom:-13px; right:-2px;
+  transform:rotate(-45deg);
+}
+.search-mark span{font-family:var(--serif); font-weight:700; color:var(--red); font-size:18px;}
+
+/* =========================================================
+   2. QUESTION SCREEN
+   ========================================================= */
+#screen-question{padding:36px 0 40px; min-height:100vh; display:flex; flex-direction:column;}
+.q-head{text-align:center; margin-bottom:8px;}
+.q-eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:.24em; color:var(--red);
+}
+.q-progress-label{
+  font-family:var(--mono); font-size:12px; color:#8a7061; margin:10px 0 8px;
+}
+.progress-bar{
+  width:100%; height:3px; background:var(--sub); border-radius:2px; overflow:hidden; margin-bottom:36px;
+}
+.progress-fill{
+  height:100%; background:var(--red); border-radius:2px; transition:width .4s ease;
+}
+.q-title{
+  font-family:var(--serif); font-weight:700; font-size:26px; line-height:1.5;
+  text-align:center; margin:0 0 34px; padding:0 6px;
+}
+.options-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:auto;
+}
+.opt-card{
+  background:var(--paper);
+  border:1.5px solid var(--sub-line);
+  border-radius:4px;
+  padding:22px 14px;
+  text-align:center;
+  transition:all .18s ease;
+  min-height:96px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+}
+.opt-card:hover{transform:translateY(-3px); border-color:var(--red);}
+.opt-letter{font-family:var(--mono); font-size:11px; color:var(--red); letter-spacing:.1em;}
+.opt-card.selected .opt-letter{color:var(--sub);}
+.opt-text{font-size:15px; font-weight:600; line-height:1.4;}
+.opt-desc{font-size:12px; color:#8a7061; margin-top:2px;}
+.opt-card.selected{
+  background:var(--red);
+  border-color:var(--red);
+  color:var(--paper);
+}
+.opt-card.selected .opt-desc{color:#e9d3c9;}
+@media(max-width:380px){
+  .opt-card{min-height:84px; padding:16px 10px;}
+  .q-title{font-size:22px;}
+}
+.q-nav{
+  display:flex; justify-content:space-between; align-items:center; margin-top:36px; gap:12px;
+}
+.btn-ghost{
+  background:none; border:none; color:#8a7061; font-size:14px; font-weight:600; padding:12px 6px;
+}
+.btn-ghost:disabled{opacity:.3; cursor:default;}
+.btn-next{
+  flex:1; margin-left:20px;
+  background:var(--red); color:var(--paper); border:none; border-radius:2px;
+  padding:15px 0; font-size:15px; font-weight:600;
+}
+.btn-next:disabled{background:var(--sub); color:#a58e7d; cursor:not-allowed;}
+
+/* =========================================================
+   3. LOADING SCREEN
+   ========================================================= */
+#screen-loading{
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+}
+.loading-dots{display:flex; gap:8px; margin-bottom:30px;}
+.loading-dots span{
+  width:8px; height:8px; border-radius:50%; background:var(--red);
+  animation:bounce 1.1s infinite ease-in-out;
+}
+.loading-dots span:nth-child(2){animation-delay:.15s;}
+.loading-dots span:nth-child(3){animation-delay:.3s;}
+@keyframes bounce{0%,80%,100%{transform:scale(.6); opacity:.4;} 40%{transform:scale(1); opacity:1;}}
+.loading-title{font-family:var(--serif); font-weight:700; font-size:22px; margin-bottom:18px;}
+.loading-text{font-family:var(--mono); font-size:13px; color:#8a7061; height:20px;}
+
+/* =========================================================
+   4. RESULT SCREEN — RECEIPT
+   ========================================================= */
+#screen-result{padding:30px 0 60px;}
+.receipt-wrap{
+  animation:receiptUp .6s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes receiptUp{
+  from{opacity:0; transform:translateY(40px);}
+  to{opacity:1; transform:translateY(0);}
+}
+.receipt{
+  background:var(--paper);
+  border:1px solid var(--sub-line);
+  box-shadow:0 14px 34px rgba(59,37,34,0.12);
+  position:relative;
+  padding:0 0 28px;
+}
+.receipt::before, .receipt::after{
+  content:'';
+  position:absolute; left:0; right:0; height:10px;
+  background:
+    radial-gradient(circle at 8px 0, transparent 6px, var(--bg) 6.5px) repeat-x;
+  background-size:16px 10px;
+}
+.receipt::before{top:-9px;}
+.receipt::after{bottom:-9px; transform:rotate(180deg);}
+
+.rc-head{
+  text-align:center; padding:30px 24px 20px;
+  border-bottom:1px dashed var(--sub-line);
+}
+.rc-logo{font-family:var(--serif); font-weight:900; font-size:15px; letter-spacing:.15em; color:var(--red);}
+.rc-store{font-family:var(--serif); font-size:22px; font-weight:700; margin:10px 0 6px;}
+.rc-store-en{font-family:var(--mono); font-size:10px; letter-spacing:.2em; color:#8a7061;}
+.rc-meta{
+  display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:#8a7061;
+  margin-top:16px; padding:0 4px;
+}
+
+.rc-section{padding:22px 24px; border-bottom:1px dashed var(--sub-line);}
+.rc-label{
+  font-family:var(--mono); font-size:10px; letter-spacing:.2em; color:var(--red); margin-bottom:10px;
+}
+.rc-flavor-title{
+  font-family:var(--serif); font-weight:800; font-size:24px; line-height:1.4; margin:0 0 10px;
+}
+.rc-flavor-tags{
+  font-family:var(--mono); font-size:12px; color:#8a7061; letter-spacing:.02em;
+}
+
+.rc-goods{display:flex; gap:14px; align-items:center;}
+.rc-goods-thumb{
+  width:64px; height:64px; flex:none; border-radius:3px;
+  background:linear-gradient(135deg, var(--sub), var(--paper));
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--serif); font-size:22px; color:var(--red); border:1px solid var(--sub-line);
+}
+.rc-goods-name{font-weight:700; font-size:15px; margin-bottom:4px;}
+.rc-goods-tag{font-family:var(--mono); font-size:11px; color:#8a7061; margin-bottom:4px;}
+.rc-goods-reason{font-size:13px; color:#5b463f; line-height:1.5;}
+
+.rc-book{display:flex; gap:16px;}
+.rc-book-cover{
+  width:88px; height:126px; flex:none; border-radius:2px;
+  border:1px solid var(--sub-line);
+  background:linear-gradient(160deg, #efe4d3, var(--paper));
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  padding:8px; overflow:hidden; position:relative;
+}
+.rc-book-cover img{width:100%; height:100%; object-fit:cover; position:absolute; inset:0;}
+.rc-book-cover .fallback-title{
+  font-family:var(--serif); font-size:11px; font-weight:700; color:var(--red); line-height:1.4; position:relative; z-index:1;
+}
+.rc-book-info{flex:1; min-width:0;}
+.rc-book-title{font-family:var(--serif); font-weight:700; font-size:17px; margin-bottom:4px; line-height:1.4;}
+.rc-book-byline{font-size:12.5px; color:#8a7061; margin-bottom:2px;}
+.rc-book-cat{
+  display:inline-block; font-family:var(--mono); font-size:10px; color:var(--red);
+  border:1px solid var(--red); border-radius:20px; padding:2px 9px; margin:6px 0 8px;
+}
+.rc-book-reason{font-size:13.5px; line-height:1.65; color:#4a3833;}
+.confirm-badge{
+  display:inline-block; font-family:var(--mono); font-size:9px; color:#a35a1f;
+  background:#f3e2c8; border:1px solid #d8b784; border-radius:3px; padding:1px 6px; margin-left:6px;
+  vertical-align:middle;
+}
+
+.rc-spaces{display:flex; flex-direction:column; gap:14px;}
+.rc-space{display:flex; align-items:baseline; gap:12px;}
+.rc-space-num{font-family:var(--mono); font-size:13px; color:var(--red); font-weight:600;}
+.rc-space-name{font-weight:700;}
+.rc-space-sub{font-size:12.5px; color:#8a7061; margin-top:2px;}
+.rc-space.primary .rc-space-num{font-size:20px;}
+.rc-space.primary .rc-space-name{font-size:19px;}
+.rc-space.primary .rc-space-sub{font-size:13.5px; color:#5b463f;}
+
+.rc-footer{padding:26px 24px 6px; text-align:center;}
+.rc-footer-msg{font-family:var(--serif); font-weight:700; font-size:16px; margin-bottom:8px;}
+.rc-footer-sub{font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:#8a7061; margin-bottom:20px;}
+.barcode{display:flex; justify-content:center; gap:2px; height:36px; margin-bottom:8px;}
+.barcode span{display:block; width:2px; background:var(--text);}
+.barcode-num{font-family:var(--mono); font-size:10px; letter-spacing:.3em; color:#8a7061;}
+
+.result-actions{
+  display:flex; gap:10px; margin-top:26px;
+}
+.btn-outline{
+  flex:1; background:none; border:1.5px solid var(--red); color:var(--red);
+  border-radius:2px; padding:14px 0; font-size:14px; font-weight:700;
+}
+.btn-solid{
+  flex:1; background:var(--red); border:1.5px solid var(--red); color:var(--paper);
+  border-radius:2px; padding:14px 0; font-size:14px; font-weight:700;
+}
+
+@media(max-width:380px){
+  .rc-flavor-title{font-size:21px;}
+  .rc-book{gap:12px;}
+  .rc-book-cover{width:74px; height:106px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ 5. MAIN SCREEN ============ -->
+  <section id="screen-main" class="screen active">
+    <div class="search-mark"><span>YP</span></div>
+    <div class="main-eyebrow">TODAY'S YOUNGPOONG FLAVOR FINDER</div>
+    <p class="main-kicker">오늘의 영풍</p>
+    <h1 class="main-title">풍미 검색대</h1>
+    <div class="main-sub-en">TODAY'S YOUNGPOONG FLAVOR FINDER</div>
+    <p class="main-desc">
+      오늘 나는 무엇에 끌리는지, 어떤 이야기가 필요한지 찾아보세요.<br><br>
+      몇 가지 질문에 답하면 <strong>오늘 영풍에서 맛볼 풍미</strong>를 추천해드립니다.
+    </p>
+    <button class="btn-primary" id="btn-start">오늘의 풍미 검색하기</button>
+    <div class="main-footer">YP BOOKS · TODAY'S FLAVOR</div>
+  </section>
+
+  <!-- ============ 6. QUESTION SCREEN ============ -->
+  <section id="screen-question" class="screen">
+    <div class="q-head">
+      <div class="q-eyebrow">TODAY'S FLAVOR SEARCH</div>
+      <div class="q-progress-label" id="q-progress-label">QUESTION 01 / 04</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <h2 class="q-title" id="q-title"></h2>
+    <div class="options-grid" id="q-options"></div>
+    <div class="q-nav">
+      <button class="btn-ghost" id="btn-prev">이전</button>
+      <button class="btn-next" id="btn-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- ============ 7. LOADING SCREEN ============ -->
+  <section id="screen-loading" class="screen">
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+    <h2 class="loading-title">오늘의 풍미를 찾고 있습니다.</h2>
+    <div class="loading-text" id="loading-text">지금 끌리는 것 분석 중...</div>
+  </section>
+
+  <!-- ============ 8. RESULT SCREEN ============ -->
+  <section id="screen-result" class="screen">
+    <div class="receipt-wrap">
+      <div class="receipt" id="receipt-capture">
+
+        <div class="rc-head">
+          <div class="rc-logo">YP BOOKS</div>
+          <div class="rc-store">오늘의 풍미 검색대</div>
+          <div class="rc-store-en">TODAY'S FLAVOR RECEIPT</div>
+          <div class="rc-meta">
+            <span id="rc-date"></span>
+            <span id="rc-order-no"></span>
+          </div>
+        </div>
+
+        <div class="rc-section">
+          <div class="rc-label">TODAY'S FLAVOR</div>
+          <h3 class="rc-flavor-title" id="rc-flavor-title"></h3>
+          <div class="rc-flavor-tags" id="rc-flavor-tags"></div>
+        </div>
+
+        <div class="rc-section">
+          <div class="rc-label">GOODS · 오늘 당신에게 맞는 굿즈</div>
+          <div class="rc-goods">
+            <div class="rc-goods-thumb" id="rc-goods-thumb">◆</div>
+            <div>
+              <div class="rc-goods-name" id="rc-goods-name"></div>
+              <div class="rc-goods-tag" id="rc-goods-tag"></div>
+              <div class="rc-goods-reason" id="rc-goods-reason"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rc-section">
+          <div class="rc-label">BOOK · TODAY'S BOOK FLAVOR</div>
+          <div class="rc-book">
+            <div class="rc-book-cover" id="rc-book-cover">
+              <img id="rc-book-cover-img" src="" alt="" onerror="this.style.display='none'">
+              <div class="fallback-title" id="rc-book-cover-fallback"></div>
+            </div>
+            <div class="rc-book-info">
+              <div class="rc-book-title" id="rc-book-title"></div>
+              <div class="rc-book-byline" id="rc-book-author"></div>
+              <div class="rc-book-byline" id="rc-book-publisher"></div>
+              <span class="rc-book-cat" id="rc-book-cat"></span>
+              <p class="rc-book-reason" id="rc-book-reason"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rc-section">
+          <div class="rc-label">WHERE TO GO · 오늘 영풍에서 가볼 곳</div>
+          <div class="rc-spaces" id="rc-spaces"></div>
+        </div>
+
+        <div class="rc-footer">
+          <div class="rc-footer-msg">오늘의 영풍은, 어제와 조금 다르게.</div>
+          <div class="rc-footer-sub">YP BOOKS · YOUR FLAVOR, YOUR STORY.</div>
+          <div class="barcode" id="barcode"></div>
+          <div class="barcode-num" id="barcode-num"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-outline" id="btn-restart">다시 검색하기</button>
+      <button class="btn-solid" id="btn-save">결과 저장하기</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   DATA LAYER
+   ========================================================= */
+
+// ---- 6-1. 질문 데이터 ----
+const questions = [
+  {
+    id:'q1',
+    title:'지금 영풍에서 가장 하고 싶은 건?',
+    options:[
+      {key:'rest', label:'아무 생각 없이 쉬기'},
+      {key:'self', label:'나를 좀 알아보기'},
+      {key:'story', label:'재밌는 이야기에 빠지기'},
+      {key:'discovery', label:'새로운 걸 발견하기'}
+    ]
+  },
+  {
+    id:'q2',
+    title:'지금 더 끌리는 콘텐츠는?',
+    options:[
+      {key:'psychology', label:'심리·자기계발'},
+      {key:'fiction', label:'소설·에세이'},
+      {key:'humanities', label:'인문·교양'},
+      {key:'lifestyle', label:'취미·라이프스타일'}
+    ]
+  },
+  {
+    id:'q3',
+    title:'지금 내게 필요한 건?',
+    options:[
+      {key:'comfort', label:'위로'},
+      {key:'stimulation', label:'자극'},
+      {key:'excitement', label:'설렘'},
+      {key:'immersion', label:'몰입'}
+    ]
+  },
+  {
+    id:'q4',
+    title:'오늘은 어떤 방식으로 즐기고 싶어?',
+    options:[
+      {key:'reading', label:'읽기', desc:'책 · 만화 · 웹툰'},
+      {key:'viewing', label:'보기', desc:'굿즈 · 문구 · 팝업 구경'},
+      {key:'writing', label:'쓰기', desc:'다이어리 · 기록 · 문구'},
+      {key:'making', label:'만들기', desc:'미니어처 · DIY · 커스텀'}
+    ]
+  }
+];
+
+// 사람이 읽는 라벨 (영수증 하단 태그 라인용)
+const labelMap = {
+  q1:{rest:'아무 생각 없이 쉬기', self:'나를 좀 알아보기', story:'재밌는 이야기에 빠지기', discovery:'새로운 걸 발견하기'},
+  q2:{psychology:'심리·자기계발', fiction:'소설·에세이', humanities:'인문·교양', lifestyle:'취미·라이프스타일'},
+  q3:{comfort:'위로', stimulation:'자극', excitement:'설렘', immersion:'몰입'},
+  q4:{reading:'읽기', viewing:'보기', writing:'쓰기', making:'만들기'}
+};
+
+// ---- 6-2. 답변 → 태그 점수 변환표 (Q1, Q3, Q4만 사용. Q2는 카테고리 필터 전용) ----
+const answerTags = {
+  q1:{
+    rest:      {calm:3, comfort:2},
+    self:      {reflection:3, psychology:2},
+    story:     {story:3, immersion:2},
+    discovery: {discovery:3, curiosity:2}
+  },
+  q3:{
+    comfort:      {comfort:3, calm:2},
+    stimulation:  {stimulation:3, growth:2},
+    excitement:   {excitement:3, curiosity:2},
+    immersion:    {immersion:3, story:2}
+  },
+  q4:{
+    reading:  {reading:3, story:1},
+    viewing:  {visual:3, discovery:1},
+    writing:  {reflection:2, record:3},
+    making:   {creation:3, immersion:2}
+  }
+};
+
+// ---- 6-3. 오늘의 풍미 문구 (Q1 + Q3 조합, 16가지 · 랜덤 아님) ----
+const flavorResults = {
+  rest_comfort:       '마음이 조금 말랑해지는 맛',
+  rest_stimulation:   '가만히 있어도 두근거리는 맛',
+  rest_excitement:    '느긋함 속에 스며드는 설렘의 맛',
+  rest_immersion:     '쉬면서도 깊이 가라앉는 맛',
+  self_comfort:       '천천히 나를 들여다보는 맛',
+  self_stimulation:   '생각을 깨우는 알싸한 맛',
+  self_excitement:    '나를 향한 설렘이 차오르는 맛',
+  self_immersion:     '내 안으로 깊이 잠기는 맛',
+  story_comfort:      '이야기에 가만히 위로받는 맛',
+  story_stimulation:  '짜릿하게 몰아치는 이야기의 맛',
+  story_excitement:   '새로운 이야기에 빠지는 맛',
+  story_immersion:    '손끝으로 완성하는 몰입의 맛',
+  discovery_comfort:      '낯선 곳에서 느끼는 다정한 맛',
+  discovery_stimulation:  '새로움이 톡 쏘는 맛',
+  discovery_excitement:   '낯선 세계를 발견하는 맛',
+  discovery_immersion:    '발견 속으로 깊이 스며드는 맛'
+};
+
+// ---- 6-4. 도서 데이터 ----
+// 실제 웹 검색으로 확인한 정보를 기반으로 구성했습니다.
+// verified:false 인 항목은 동명이서/여러 번역본이 존재해 편집판을 확정하지 못한 경우이며,
+// 대화 마지막의 "확인이 필요한 도서 목록"에 사유를 정리했습니다.
+// cover 경로는 실제 표지 파일이 없을 때를 대비한 로컬 자리표시자입니다 (섹션 3 참고).
+const books = [
+  {
+    id:'book01', category:'psychology', priority:1,
+    title:'싯다르타', author:'헤르만 헤세 지음 · 박병덕 옮김', publisher:'민음사(세계문학전집 58)',
+    cover:'/assets/books/book01.jpg', verified:false,
+    note:'현대문학(홍성광 역), 문예출판사(차경아 역) 등 여러 번역본이 함께 유통 중 — 매장 재고 기준 확인 필요',
+    tags:['reflection','calm','psychology','immersion'],
+    hook:'브라만의 아들이 스스로 깨달음을 찾아 떠나는, 명상적이고 담담한 문장의 성장 이야기예요.'
+  },
+  {
+    id:'book02', category:'psychology', priority:2,
+    title:'불안', author:'알랭 드 보통 지음 · 정영목 옮김', publisher:'은행나무',
+    cover:'/assets/books/book02.jpg', verified:true,
+    tags:['reflection','psychology','comfort','growth'],
+    hook:'사회적 지위에서 비롯되는 불안의 뿌리를 철학·역사·예술을 넘나들며 짚어주는 에세이예요.'
+  },
+  {
+    id:'book03', category:'psychology', priority:3,
+    title:'니체의 초월자', author:'프리드리히 니체 지음 · 김철 편역', publisher:'히읏',
+    cover:'/assets/books/book03.jpg', verified:true,
+    tags:['growth','stimulation','reflection','psychology'],
+    hook:'세상의 기준이 아니라 자기 확신으로 살아가는 법을, 니체의 언어로 오늘의 감각에 맞춰 풀어낸 책이에요.'
+  },
+  {
+    id:'book04', category:'fiction', priority:1,
+    title:'오뒷세이아', author:'호메로스 지음 · 천병희 옮김', publisher:'숲',
+    cover:'/assets/books/book04.jpg', verified:false,
+    note:'2026년 김헌 역(을유문화사) 신간 완역본도 출간 — 어떤 번역본을 비치할지 확인 필요',
+    tags:['discovery','story','immersion','curiosity'],
+    hook:'귀향을 향한 오뒷세우스의 10년 모험, 서양 서사시의 뿌리를 이루는 가장 오래된 여정담이에요.'
+  },
+  {
+    id:'book05', category:'fiction', priority:2,
+    title:'급류', author:'정대건 지음', publisher:'민음사(오늘의 젊은 작가 40)',
+    cover:'/assets/books/book05.jpg', verified:true,
+    tags:['story','comfort','immersion','excitement'],
+    hook:'같은 사고를 겪은 두 사람이 죄책감과 서로를 향한 마음 사이에서 나아가는, 담담하지만 뜨거운 사랑 이야기예요.'
+  },
+  {
+    id:'book06', category:'fiction', priority:3,
+    title:'칵테일, 러브, 좀비', author:'조예은 지음', publisher:'안전가옥',
+    cover:'/assets/books/book06.jpg', verified:true,
+    tags:['excitement','stimulation','story','discovery'],
+    hook:'블랙 유머로 가부장제의 이면을 들여다보는 오컬트 좀비물 등 네 편이 실린, 통쾌하고 낯선 단편집이에요.'
+  },
+  {
+    id:'book07', category:'fiction', priority:4,
+    title:'투명한 나선', author:'히가시노 게이고 지음', publisher:'북다(갈릴레오 시리즈)',
+    cover:'/assets/books/book07.jpg', verified:false,
+    note:'번역자명·ISBN 확인 필요 — 갈릴레오 시리즈 10번째 작품이라는 점만 검색으로 확인됨',
+    tags:['immersion','story','curiosity','stimulation'],
+    hook:'물리학자 유카와가 사건 속에서 자신의 오래된 비밀과도 마주하게 되는, 갈릴레오 시리즈 최신작이에요.'
+  },
+  {
+    id:'book08', category:'humanities', priority:1,
+    title:'손자병법', author:'손무 지음 · 김원중 옮김', publisher:'휴머니스트',
+    cover:'/assets/books/book08.jpg', verified:false,
+    note:'유동환 역(현암사), 임용한 해설판 등 다양한 판본이 함께 유통 중 — 매대에 놓을 판본 확인 필요',
+    tags:['growth','discovery','stimulation','reflection'],
+    hook:'싸우지 않고 이기는 법을 논한 2,500년 전 고전으로, 지금의 관계와 선택에도 여전히 유효한 통찰을 줘요.'
+  },
+  {
+    id:'book09', category:'humanities', priority:2,
+    title:'불안 세대', author:'조너선 하이트 지음 · 이충호 옮김', publisher:'웅진지식하우스',
+    cover:'/assets/books/book09.jpg', verified:true,
+    tags:['discovery','growth','stimulation','curiosity'],
+    hook:'스마트폰과 SNS가 아이들의 마음을 어떻게 바꿔놓았는지, 데이터로 촘촘히 파고든 화제작이에요.'
+  },
+  {
+    id:'book10', category:'humanities', priority:3,
+    title:'마흔에 읽는 쇼펜하우어', author:'강용수 지음', publisher:'유노북스',
+    cover:'/assets/books/book10.jpg', verified:true,
+    tags:['comfort','reflection','calm','growth'],
+    hook:'삶의 한계를 인정하면서도 주도적으로 살았던 쇼펜하우어의 조언 30가지를 담은 책이에요.'
+  },
+  {
+    id:'book11', category:'lifestyle', priority:1,
+    title:'먼작귀 (먼가 작고 귀여운 녀석)', author:'나가노 지음', publisher:'미우(대원씨아이)',
+    cover:'/assets/books/book11.jpg', verified:false,
+    note:'시리즈 1~5권 출간 중 — 검색대에 비치할 권수 확인 필요',
+    tags:['visual','fun','comfort','calm'],
+    hook:'귀여운 그림체 속에 은근한 부조리함이 흐르는, 웃다가도 마음 한켠이 짠해지는 만화예요.'
+  },
+  {
+    id:'book12', category:'lifestyle', priority:2,
+    title:'독서의 기술', author:'모티머 J. 애들러 · 찰스 밴 도런 지음 · 민병덕 옮김', publisher:'범우사',
+    cover:'/assets/books/book12.jpg', verified:true,
+    tags:['growth','record','reflection','discovery'],
+    hook:'같은 책도 더 깊이 읽는 법을 알려주는 독서법의 고전으로, 오늘 고른 책을 더 오래 곱씹게 해줘요.'
+  }
+];
+
+// Q3(오늘 필요한 것) 기준으로 추천 이유의 도입부를 결정 — 완전히 정적이지 않고 오늘의 답변에 실제로 연동됩니다.
+const needIntro = {
+  comfort:'오늘은 가만히 위로받고 싶은 날이에요.',
+  stimulation:'오늘은 잠들어 있던 생각을 깨우고 싶은 날이에요.',
+  excitement:'오늘은 설렘 하나쯤 필요한 날이에요.',
+  immersion:'오늘은 하나에 깊이 파고들고 싶은 날이에요.'
+};
+
+// ---- 6-5. 굿즈 데이터 (샘플 구조 — 실제 판매 굿즈 확정 전) ----
+const goods = [
+  {id:'goods01', name:'기록용 다이어리', icon:'✎', tags:['writing','reflection','record'], priority:1,
+    reason:'오늘 고른 이야기와 생각을 그냥 흘려보내지 않도록, 짧게라도 남겨보면 좋을 것 같아요.'},
+  {id:'goods02', name:'캐릭터 키링', icon:'◆', tags:['visual','fun','excitement'], priority:2,
+    reason:'보기만 해도 기분이 살짝 들뜨는, 오늘의 발견을 데리고 갈 수 있는 작은 조각이에요.'},
+  {id:'goods03', name:'미니어처 DIY 키트', icon:'✧', tags:['creation','immersion','discovery'], priority:3,
+    reason:'손끝으로 무언가를 완성하는 동안, 오늘의 몰입이 조금 더 길어질 거예요.'}
+];
+
+// ---- 6-6. 추천 공간 (항상 동일 순서 · 랜덤/점수화 없음) ----
+const spaces = [
+  {num:'01', name:'북마카세 이벤트', sub:'당신의 오늘 기분과 취향을 주문하면 영풍이 한 권의 책을 골라드립니다.'},
+  {num:'02', name:'SCREEN SELLER', sub:'영상으로 먼저 익숙해진 이야기를 원작에서 더 깊이 만나보세요.'},
+  {num:'03', name:'PAPER TAILOR · 다이어리 커스텀 공방', sub:'오늘의 발견과 취향을 나만의 기록으로 남겨보세요.'}
+];
+
+const loadingSteps = ['지금 끌리는 것 분석 중...','오늘 필요한 이야기 찾는 중...','영풍의 풍미 조합 중...','오늘의 풍미 완성!'];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const answers = {q1:null, q2:null, q3:null, q4:null};
+let currentQ = 0; // 0~3
+
+/* =========================================================
+   LOGIC LAYER
+   ========================================================= */
+function calculateScores(ans){
+  const scores = {};
+  ['q1','q3','q4'].forEach(qid=>{
+    const val = ans[qid];
+    if(!val) return;
+    const tagObj = answerTags[qid][val];
+    Object.keys(tagObj).forEach(tag=>{
+      scores[tag] = (scores[tag]||0) + tagObj[tag];
+    });
+  });
+  return scores;
+}
+
+function getBookCategory(q2answer){
+  return q2answer; // q2 옵션 key가 곧 카테고리 값 (psychology/fiction/humanities/lifestyle)
+}
+
+function scoreByTags(item, tagScores){
+  return item.tags.reduce((sum, t)=> sum + (tagScores[t]||0), 0);
+}
+
+function pickBest(candidates, tagScores){
+  let best = null;
+  candidates.forEach(item=>{
+    const s = scoreByTags(item, tagScores);
+    if(!best){ best = {item, score:s}; return; }
+    if(s > best.score || (s === best.score && item.priority < best.item.priority)){
+      best = {item, score:s};
+    }
+  });
+  return best.item;
+}
+
+function getRecommendedBook(category, tagScores){
+  const candidates = books.filter(b=> b.category === category);
+  return pickBest(candidates, tagScores);
+}
+
+function getRecommendedGoods(tagScores){
+  return pickBest(goods, tagScores);
+}
+
+function getFlavorResult(ans){
+  const key = ans.q1 + '_' + ans.q3;
+  return flavorResults[key] || '오늘 나에게 어울리는 맛';
+}
+
+/* =========================================================
+   UI LAYER
+   ========================================================= */
+const screens = {
+  main: document.getElementById('screen-main'),
+  question: document.getElementById('screen-question'),
+  loading: document.getElementById('screen-loading'),
+  result: document.getElementById('screen-result')
+};
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ---- 질문 렌더링 ----
+function renderQuestion(){
+  const q = questions[currentQ];
+  document.getElementById('q-progress-label').textContent = `QUESTION 0${currentQ+1} / 04`;
+  document.getElementById('progress-fill').style.width = ((currentQ+1)/4*100) + '%';
+  document.getElementById('q-title').textContent = q.title;
+
+  const grid = document.getElementById('q-options');
+  grid.innerHTML = '';
+  q.options.forEach((opt, idx)=>{
+    const card = document.createElement('button');
+    card.className = 'opt-card' + (answers[q.id]===opt.key ? ' selected' : '');
+    card.innerHTML = `
+      <div class="opt-letter">${String.fromCharCode(65+idx)}</div>
+      <div class="opt-text">${opt.label}</div>
+      ${opt.desc ? `<div class="opt-desc">${opt.desc}</div>` : ''}
+    `;
+    card.addEventListener('click', ()=>{
+      answers[q.id] = opt.key;
+      renderQuestion();
+    });
+    grid.appendChild(card);
+  });
+
+  document.getElementById('btn-prev').disabled = currentQ === 0;
+  document.getElementById('btn-next').disabled = !answers[q.id];
+  document.getElementById('btn-next').textContent = currentQ === questions.length-1 ? '결과 보기' : '다음';
+}
+
+document.getElementById('btn-start').addEventListener('click', ()=>{
+  currentQ = 0;
+  showScreen('question');
+  renderQuestion();
+});
+
+document.getElementById('btn-prev').addEventListener('click', ()=>{
+  if(currentQ === 0){ showScreen('main'); return; }
+  currentQ -= 1;
+  renderQuestion();
+});
+
+document.getElementById('btn-next').addEventListener('click', ()=>{
+  if(!answers[questions[currentQ].id]) return;
+  if(currentQ < questions.length-1){
+    currentQ += 1;
+    renderQuestion();
+  } else {
+    runLoadingThenResult();
+  }
+});
+
+// ---- 로딩 화면 ----
+function runLoadingThenResult(){
+  showScreen('loading');
+  const textEl = document.getElementById('loading-text');
+  let step = 0;
+  textEl.textContent = loadingSteps[0];
+  const interval = setInterval(()=>{
+    step += 1;
+    if(step < loadingSteps.length){
+      textEl.textContent = loadingSteps[step];
+    }
+  }, 420);
+  setTimeout(()=>{
+    clearInterval(interval);
+    renderResult();
+    showScreen('result');
+  }, 1800);
+}
+
+// ---- 결과(영수증) 렌더링 ----
+function renderResult(){
+  const tagScores = calculateScores(answers);
+  const category = getBookCategory(answers.q2);
+  const book = getRecommendedBook(category, tagScores);
+  const goodsPick = getRecommendedGoods(tagScores);
+  const flavor = getFlavorResult(answers);
+
+  // 상단 메타
+  const today = new Date();
+  const y = today.getFullYear(), m = String(today.getMonth()+1).padStart(2,'0'), d = String(today.getDate()).padStart(2,'0');
+  document.getElementById('rc-date').textContent = `${y}.${m}.${d}`;
+  const orderNo = `ORDER NO. ${m}${d}-${String((y*31+today.getHours()*7+today.getMinutes())%9000+1000)}`;
+  document.getElementById('rc-order-no').textContent = orderNo;
+
+  // SECTION 01 : TODAY'S FLAVOR
+  document.getElementById('rc-flavor-title').textContent = flavor;
+  const tagLine = [labelMap.q1[answers.q1], labelMap.q2[answers.q2], labelMap.q3[answers.q3], labelMap.q4[answers.q4]].join(' · ');
+  document.getElementById('rc-flavor-tags').textContent = tagLine;
+
+  // SECTION 02 : GOODS
+  document.getElementById('rc-goods-thumb').textContent = goodsPick.icon;
+  document.getElementById('rc-goods-name').textContent = goodsPick.name;
+  document.getElementById('rc-goods-tag').textContent = '#' + goodsPick.tags.join(' #');
+  document.getElementById('rc-goods-reason').textContent = goodsPick.reason;
+
+  // SECTION 03 : BOOK
+  const cover = document.getElementById('rc-book-cover-img');
+  cover.src = book.cover;
+  cover.style.display = 'block';
+  document.getElementById('rc-book-cover-fallback').textContent = book.title;
+  document.getElementById('rc-book-title').innerHTML = book.title + (book.verified ? '' : ' <span class="confirm-badge">확인 필요</span>');
+  document.getElementById('rc-book-author').textContent = book.author;
+  document.getElementById('rc-book-publisher').textContent = book.publisher;
+  const catLabelMapKR = {psychology:'심리·자기계발', fiction:'소설·에세이', humanities:'인문·교양', lifestyle:'취미·라이프스타일'};
+  document.getElementById('rc-book-cat').textContent = catLabelMapKR[book.category];
+  document.getElementById('rc-book-reason').textContent = needIntro[answers.q3] + ' ' + book.hook;
+
+  // SECTION 04 : WHERE TO GO
+  const spacesEl = document.getElementById('rc-spaces');
+  spacesEl.innerHTML = '';
+  spaces.forEach((sp, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'rc-space' + (idx===0 ? ' primary' : '');
+    row.innerHTML = `
+      <div class="rc-space-num">${sp.num}</div>
+      <div>
+        <div class="rc-space-name">${sp.name}</div>
+        <div class="rc-space-sub">${sp.sub}</div>
+      </div>
+    `;
+    spacesEl.appendChild(row);
+  });
+
+  // 바코드 (표시용, 실제 상품 바코드 아님)
+  const barcodeEl = document.getElementById('barcode');
+  barcodeEl.innerHTML = '';
+  const seed = (answers.q1+answers.q2+answers.q3+answers.q4).length + orderNo.length;
+  for(let i=0;i<38;i++){
+    const bar = document.createElement('span');
+    const w = ((i*seed*7)%3)+1;
+    bar.style.width = w + 'px';
+    bar.style.height = (i%5===0 ? '36px' : '26px');
+    barcodeEl.appendChild(bar);
+  }
+  document.getElementById('barcode-num').textContent = orderNo.replace('ORDER NO. ','');
+}
+
+// ---- 다시 검색하기 ----
+document.getElementById('btn-restart').addEventListener('click', ()=>{
+  answers.q1 = answers.q2 = answers.q3 = answers.q4 = null;
+  currentQ = 0;
+  showScreen('main');
+});
+
+// ---- 결과 저장하기 (PNG) ----
+document.getElementById('btn-save').addEventListener('click', ()=>{
+  const target = document.getElementById('receipt-capture');
+  html2canvas(target, {backgroundColor:'#FBF7EF', scale:2}).then(canvas=>{
+    const link = document.createElement('a');
+    link.download = `YP풍미영수증_${document.getElementById('rc-date').textContent}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+});
+</script>
+</body>
+</html>
